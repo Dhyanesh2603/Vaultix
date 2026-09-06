@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Stre
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import Column, Integer, String, Float, DateTime, create_engine, func
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 import bcrypt
 from starlette.middleware.sessions import SessionMiddleware
@@ -817,7 +817,7 @@ async def remote_upload(request: Request):
     db_user.close()
 
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "VinnoDrive-RemoteUploader/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Vaultix-RemoteUploader/1.0"})
         with urllib.request.urlopen(req, timeout=10) as response:
             content_length = response.headers.get("Content-Length")
             if content_length and int(content_length) > MAX_SINGLE_FILE_BYTES:
@@ -1243,7 +1243,7 @@ async def download_folder_zip(request: Request, folder: str = "/"):
         return StreamingResponse(
             zip_buffer,
             media_type="application/zip",
-            headers={"Content-Disposition": f'attachment; filename="VinnoDrive_{folder_display_name}.zip"'}
+            headers={"Content-Disposition": f'attachment; filename="Vaultix_{folder_display_name}.zip"'}
         )
     finally:
         db.close()
@@ -1291,7 +1291,7 @@ async def download_bulk_zip(request: Request):
         return StreamingResponse(
             zip_buffer,
             media_type="application/zip",
-            headers={"Content-Disposition": 'attachment; filename="VinnoDrive_Selected_Files.zip"'}
+            headers={"Content-Disposition": 'attachment; filename="Vaultix_Selected_Files.zip"'}
         )
     finally:
         db.close()
@@ -1303,11 +1303,20 @@ async def download_bulk_zip(request: Request):
 async def update_share_settings(
     request: Request,
     file_id: int = Form(...),
-    is_public: int = Form(1),
+    is_public: int = Form(0),
     password: str = Form(""),
-    expires_hours: int = Form(0),
-    max_downloads: int = Form(0)
+    expires_hours: str = Form("0"),
+    max_downloads: str = Form("0")
 ):
+    # Safely parse optional numeric fields (browser sends "" for blank inputs)
+    try:
+        expires_hours_int = int(expires_hours) if expires_hours.strip() else 0
+    except (ValueError, AttributeError):
+        expires_hours_int = 0
+    try:
+        max_downloads_int = int(max_downloads) if max_downloads.strip() else 0
+    except (ValueError, AttributeError):
+        max_downloads_int = 0
     username = get_current_user(request)
     if not username:
         return RedirectResponse("/login")

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - {{ username }} | VinnoDrive</title>
+    <title>Dashboard - {{ username }} | Vaultix</title>
     <link rel="stylesheet" href="/static/style.css">
     <script>
         (function() {
@@ -552,7 +552,7 @@
         <div class="navbar-inner">
             <a href="/dashboard" class="brand-logo">
                 <svg class="icon icon-lg" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-                VinnoDrive
+                Vaultix
             </a>
 
             <div class="navbar-actions">
@@ -1409,7 +1409,7 @@
                 <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
             </div>
             <h3 style="font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Confirm Sign Out</h3>
-            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Are you sure you want to log out of VinnoDrive?</p>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">Are you sure you want to log out of Vaultix?</p>
             <div style="display: flex; gap: 10px; justify-content: center;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('logoutModal')" style="flex: 1;">Cancel</button>
                 <a href="/logout" class="btn btn-danger" style="flex: 1; text-decoration: none;">Log Out</a>
@@ -1919,7 +1919,7 @@
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'VinnoDrive_Archive.zip';
+                a.download = 'Vaultix_Archive.zip';
                 document.body.appendChild(a);
                 a.click();
                 a.remove();

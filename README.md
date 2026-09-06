@@ -1,5 +1,5 @@
 <p align="center">
-  <strong>VinnoDrive</strong>
+  <strong>Vaultix</strong>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## Overview
 
-VinnoDrive is a production-grade cloud storage platform engineered for performance, security, and developer extensibility. Built on FastAPI and SQLAlchemy, it features server-wide SHA-256 content-addressed deduplication that ensures each unique file is stored exactly once on disk regardless of how many users upload it, while maintaining strict per-user ownership boundaries and privacy guarantees.
+Vaultix is a production-grade cloud storage platform engineered for performance, security, and developer extensibility. Built on FastAPI and SQLAlchemy, it features server-wide SHA-256 content-addressed deduplication that ensures each unique file is stored exactly once on disk regardless of how many users upload it, while maintaining strict per-user ownership boundaries and privacy guarantees.
 
 The platform provides a complete file management experience including in-browser code editing with Markdown preview, an interactive image canvas studio, revision history with one-click rollback, granular public link sharing with passcode protection and expiration controls, full-text content search, and a RESTful developer API with Personal Access Token authentication.
 
@@ -43,7 +43,7 @@ The platform provides a complete file management experience including in-browser
 
 ### Content-Addressed Global Deduplication
 
-VinnoDrive implements a server-wide SHA-256 deduplication engine. Every uploaded file is hashed and stored under `uploads/<sha256_hash>`. When any user uploads a file whose hash already exists on disk, no additional storage is consumed. This architecture delivers significant storage savings at scale while preserving complete per-user file ownership, quota billing, and access control.
+Vaultix implements a server-wide SHA-256 deduplication engine. Every uploaded file is hashed and stored under `uploads/<sha256_hash>`. When any user uploads a file whose hash already exists on disk, no additional storage is consumed. This architecture delivers significant storage savings at scale while preserving complete per-user file ownership, quota billing, and access control.
 
 - Physical files are stored exactly once across the entire server
 - Individual user privacy and ownership boundaries are strictly preserved
@@ -174,7 +174,7 @@ Native theme support with persistent preference storage.
 ## Architecture
 
 ```
-                                          VinnoDrive Architecture
+                                          Vaultix Architecture
  
     Client Layer                    Application Layer                      Storage Layer
   +-----------------+          +--------------------------+          +--------------------+
@@ -283,8 +283,8 @@ Native theme support with persistent preference storage.
 **1. Clone the repository:**
 
 ```bash
-git clone https://github.com/Dhyanesh2603/vinnodrive.git
-cd vinnodrive
+git clone https://github.com/Dhyanesh2603/vaultix.git
+cd vaultix
 ```
 
 **2. Create and activate a virtual environment:**
@@ -325,12 +325,12 @@ Navigate to the signup page and register. The first user account automatically r
 
 ## Configuration
 
-VinnoDrive is configured via environment variables with sensible defaults for local development.
+Vaultix is configured via environment variables with sensible defaults for local development.
 
 | Variable | Default | Description |
 |:---------|:--------|:------------|
 | `SECRET_KEY` | `dev-secret-key-change-in-production` | Cryptographic secret for session cookie signing. **Must be changed in production.** |
-| `DATABASE_URL` | `sqlite:///vinnodrive.db` | Database connection URI. Supports SQLite and PostgreSQL. |
+| `DATABASE_URL` | `sqlite:///vaultix.db` | Database connection URI. Supports SQLite and PostgreSQL. |
 
 ### Application Constants
 
@@ -348,7 +348,7 @@ These values are defined in `main.py` and can be modified as needed:
 
 ## Database Schema
 
-VinnoDrive uses 6 database tables managed through SQLAlchemy ORM with automatic schema migration on startup.
+Vaultix uses 6 database tables managed through SQLAlchemy ORM with automatic schema migration on startup.
 
 ### Users (`users`)
 
@@ -703,7 +703,7 @@ Returns all folder paths where identical copies of this file exist.
 ## Project Structure
 
 ```
-vinnodrive/
+vaultix/
 |
 |-- main.py                         # Core application (FastAPI routes, models, business logic)
 |-- requirements.txt                # Python dependencies
@@ -726,7 +726,7 @@ vinnodrive/
 |   +-- index.html                  # Legacy compatibility page
 |
 |-- uploads/                        # Content-addressed file storage (uploads/<sha256_hash>)
-|-- vinnodrive.db                   # SQLite database (auto-created on first run)
+|-- vaultix.db                   # SQLite database (auto-created on first run)
 +-- venv/                           # Python virtual environment (not tracked)
 ```
 
@@ -738,7 +738,7 @@ vinnodrive/
 
 ```bash
 export SECRET_KEY="your-production-secret-key"
-export DATABASE_URL="postgresql://user:pass@host:5432/vinnodrive"
+export DATABASE_URL="postgresql://user:pass@host:5432/vaultix"
 uvicorn main:app --host 0.0.0.0 --port 10000
 ```
 
