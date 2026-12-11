@@ -883,7 +883,7 @@
                                     <span class="badge badge-version btn-view-versions" data-file-id="{{ file.id }}">v{{ file.version }}</span>
 
                                     {% if file.is_public == 1 %}
-                                        <span class="badge badge-original btn-adv-share" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-public="1" data-expires="{{ file.share_expires_at.strftime('%Y-%m-%d %H:%M') if file.share_expires_at else '' }}" data-max="{{ file.share_max_downloads or '' }}">
+                                        <span class="badge badge-original btn-adv-share" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-public="1" data-token="{{ file.share_token or '' }}" data-expires="{{ file.share_expires_at.strftime('%Y-%m-%d %H:%M') if file.share_expires_at else '' }}" data-max="{{ file.share_max_downloads or '' }}">
                                             Public Link
                                         </span>
                                     {% endif %}
@@ -2108,9 +2108,10 @@
                 const publicOptions = document.getElementById('publicLinkOptions');
                 publicOptions.style.display = isPublic ? 'block' : 'none';
 
-                if (token) {
-                    document.getElementById('advSharePublicUrl').value = `${window.location.origin}/public/${token}`;
-                }
+                document.getElementById('advSharePublicUrl').value = token ? `${window.location.origin}/public/${token}` : '';
+                document.getElementById('sharePasswordInput').value = '';
+                document.getElementById('shareExpiresSelect').value = '0';
+                document.getElementById('shareMaxDownloads').value = shareBtn.dataset.max || '';
 
                 openModal('advShareModal');
             }
