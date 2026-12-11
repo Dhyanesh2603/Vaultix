@@ -1332,8 +1332,8 @@ async def update_share_settings(
             if not file.share_token:
                 file.share_token = str(uuid.uuid4())
             file.share_password = hash_password(password.strip()) if password.strip() else None
-            file.share_expires_at = (datetime.now(timezone.utc) + timedelta(hours=expires_hours)) if expires_hours > 0 else None
-            file.share_max_downloads = max_downloads if max_downloads > 0 else None
+            file.share_expires_at = (datetime.now(timezone.utc) + timedelta(hours=expires_hours_int)) if expires_hours_int > 0 else None
+            file.share_max_downloads = max_downloads_int if max_downloads_int > 0 else None
             log_activity(db, username, "share", f"Updated share link settings for {file.filename}")
         else:
             file.share_token = None
