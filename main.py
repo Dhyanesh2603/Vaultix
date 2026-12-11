@@ -1387,8 +1387,32 @@ async def public_landing(token: str, request: Request):
 async def public_verify_password(token: str, request: Request, password: str = Form(...)):
     db = SessionLocal()
     try:
-        file = db.query(UserFile).filter(UserFile.share_token == token, UserFile.is_public == 1).first()
-        if not file or not file.share_password or not verify_password(password, file.share_password):
+        file = db.query(UserFile).filter(
+            UserFile.share_token == token,
+            UserFile.is_public == 1,
+            UserFile.is_trashed == 0
+        ).first()
+        if not file or not file.filepath or not os.path.exists(file.filepath):
+            return templates.TemplateResponse("public_share.html", {
+                "request": request,
+                "error": "This link is invalid or the file has been removed."
+            })
+
+        if file.share_expires_at:
+            expire_utc = file.share_expires_at.replace(tzinfo=timezone.utc) if file.share_expires_at.tzinfo is None else file.share_expires_at
+            if datetime.now(timezone.utc) > expire_utc:
+                return templates.TemplateResponse("public_share.html", {
+                    "request": request,
+                    "error": "This link has expired."
+                })
+
+        if file.share_max_downloads and file.download_count >= file.share_max_downloads:
+            return templates.TemplateResponse("public_share.html", {
+                "request": request,
+                "error": "Download limit for this link has been reached."
+            })
+
+        if not file.share_password or not verify_password(password, file.share_password):
             return templates.TemplateResponse("public_share.html", {
                 "request": request,
                 "file": file,
@@ -1409,7 +1433,11 @@ async def public_verify_password(token: str, request: Request, password: str = F
 async def public_download_direct(token: str, request: Request):
     db = SessionLocal()
     try:
-        file = db.query(UserFile).filter(UserFile.share_token == token, UserFile.is_public == 1).first()
+        file = db.query(UserFile).filter(
+            UserFile.share_token == token,
+            UserFile.is_public == 1,
+            UserFile.is_trashed == 0
+        ).first()
         if not file or not file.filepath or not os.path.exists(file.filepath):
             raise HTTPException(404, detail="File unavailable.")
 
