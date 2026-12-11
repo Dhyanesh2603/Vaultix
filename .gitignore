@@ -17,3 +17,5 @@ uploads/*
 .idea/
 *.log
 .DS_Store
+
+.agent/
