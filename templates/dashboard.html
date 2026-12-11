@@ -796,11 +796,13 @@
             </div>
 
             {% set folders = {} %}
-            {% for file in files if not file.filename.startswith(".folder_marker") %}
+            {% for file in files %}
                 {% if file.folder not in folders %}
                     {% set _ = folders.update({file.folder: []}) %}
                 {% endif %}
-                {% set _ = folders[file.folder].append(file) %}
+                {% if not file.filename.startswith(".folder_marker") %}
+                    {% set _ = folders[file.folder].append(file) %}
+                {% endif %}
             {% endfor %}
 
             {% if folders|length == 0 %}
