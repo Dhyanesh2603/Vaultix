@@ -4,6 +4,9 @@ import io
 import zipfile
 import hashlib
 import base64
+import ipaddress
+import socket
+import mimetypes
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone, timedelta
@@ -600,6 +603,9 @@ async def admin_update_quota(request: Request, target_username: str = Form(...),
     if not username:
         return RedirectResponse("/login")
 
+    if quota_mb <= 0:
+        return RedirectResponse("/admin?status=Quota+must+be+greater+than+0+MB", status_code=303)
+
     db = SessionLocal()
     try:
         if not is_user_admin(db, username):
@@ -635,6 +641,8 @@ async def admin_delete_user(request: Request, target_username: str = Form(...)):
             disk_cleanup_targets = []
             for f in user_files:
                 disk_cleanup_targets.append((f.filehash, f.filepath))
+                for v in db.query(FileVersion).filter(FileVersion.file_id == f.id).all():
+                    disk_cleanup_targets.append((v.filehash, v.filepath))
                 db.query(SharedFile).filter(SharedFile.file_id == f.id).delete()
                 db.query(FileVersion).filter(FileVersion.file_id == f.id).delete()
                 db.query(FileComment).filter(FileComment.file_id == f.id).delete()
@@ -819,12 +827,38 @@ async def remote_upload(request: Request):
     user_quota = get_user_quota_bytes(db_user, username)
     db_user.close()
 
+    def _is_safe_public_url(target_url: str) -> bool:
+        parsed = urllib.parse.urlparse(target_url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        host = parsed.hostname.lower()
+        if host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+            return False
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+            for info in infos:
+                ip_obj = ipaddress.ip_address(info[4][0])
+                if not ip_obj.is_global:
+                    return False
+        except Exception:
+            return False
+        return True
+
+    if not _is_safe_public_url(url):
+        return JSONResponse({"error": "Blocked or invalid remote URL"}, status_code=400)
+
     def _fetch_remote_url(target_url: str):
         req = urllib.request.Request(target_url, headers={"User-Agent": "Vaultix-RemoteUploader/1.0"})
         with urllib.request.urlopen(req, timeout=10) as response:
+            if not _is_safe_public_url(response.geturl()):
+                return None, "Redirected to a blocked address"
             content_length = response.headers.get("Content-Length")
-            if content_length and int(content_length) > MAX_SINGLE_FILE_BYTES:
-                return None, "Remote file exceeds 5 MB size limit"
+            if content_length:
+                try:
+                    if int(content_length) > MAX_SINGLE_FILE_BYTES:
+                        return None, "Remote file exceeds 5 MB size limit"
+                except ValueError:
+                    pass
             data_bytes = response.read(MAX_SINGLE_FILE_BYTES + 1024)
             if len(data_bytes) > MAX_SINGLE_FILE_BYTES:
                 return None, "Remote file exceeds 5 MB limit"
@@ -1077,8 +1111,11 @@ async def save_edited_image(file_id: int, request: Request):
     if not image_data or not image_data.startswith("data:image/"):
         return JSONResponse({"error": "Invalid image payload"}, status_code=400)
 
-    header, encoded = image_data.split(",", 1)
-    img_bytes = base64.b64decode(encoded)
+    try:
+        header, encoded = image_data.split(",", 1)
+        img_bytes = base64.b64decode(encoded)
+    except Exception:
+        return JSONResponse({"error": "Malformed base64 image payload"}, status_code=400)
     new_size = len(img_bytes)
 
     if new_size > MAX_SINGLE_FILE_BYTES:
@@ -1114,7 +1151,8 @@ async def save_edited_image(file_id: int, request: Request):
             with open(new_filepath, "wb") as f:
                 f.write(img_bytes)
 
-        file.version += 1
+        max_ver = db.query(func.max(FileVersion.version_number)).filter(FileVersion.file_id == file.id).scalar() or file.version or 0
+        file.version = max_ver + 1
         file.filepath = new_filepath
         file.filehash = new_hash
         file.size = new_size
@@ -1228,7 +1266,7 @@ async def post_comment(file_id: int, request: Request):
 # === DOWNLOADS & ZIP ARCHIVES ===
 
 @app.get("/download/{file_id}")
-async def download(file_id: int, request: Request):
+async def download(file_id: int, request: Request, inline: int = 0):
     username = get_current_user(request)
     if not username:
         return RedirectResponse("/login")
@@ -1250,10 +1288,16 @@ async def download(file_id: int, request: Request):
         if not file.filepath or not os.path.exists(file.filepath):
             raise HTTPException(404, detail="File not available on disk.")
 
-        file.download_count += 1
-        db.commit()
-        log_activity(db, username, "download", f"Downloaded {file.filename}")
+        if inline:
+            guessed_type, _ = mimetypes.guess_type(file.filename)
+            return FileResponse(
+                file.filepath,
+                media_type=guessed_type or "application/octet-stream",
+                content_disposition_type="inline",
+                filename=file.filename,
+            )
 
+        log_activity(db, username, "download", f"Downloaded {file.filename}")
         return FileResponse(file.filepath, filename=file.filename)
     finally:
         db.close()
@@ -1584,7 +1628,8 @@ async def save_file_content(file_id: int, request: Request):
             with open(new_filepath, "wb") as f:
                 f.write(content_bytes)
 
-        file.version += 1
+        max_ver = db.query(func.max(FileVersion.version_number)).filter(FileVersion.file_id == file.id).scalar() or file.version or 0
+        file.version = max_ver + 1
         file.filepath = new_filepath
         file.filehash = new_hash
         file.size = new_size
@@ -1665,9 +1710,30 @@ async def rollback_file_version(version_id: int, request: Request):
         if not file:
             return JSONResponse({"error": "File not found"}, status_code=404)
 
+        if not ver.filepath or not os.path.exists(ver.filepath):
+            return JSONResponse({"error": "Version file no longer exists on disk"}, status_code=404)
+
+        other_original = db.query(UserFile).filter(
+            UserFile.filehash == ver.filehash,
+            UserFile.username == username,
+            UserFile.is_reference == 0,
+            UserFile.is_trashed == 0,
+            UserFile.id != file.id
+        ).first()
+        new_is_ref = 1 if other_original else 0
+
+        old_charged = 0 if (file.is_reference == 1 or file.is_trashed == 1) else (file.size or 0)
+        new_charged = 0 if new_is_ref == 1 else (ver.size or 0)
+        delta = new_charged - old_charged
+        if delta > 0:
+            user_quota = get_user_quota_bytes(db, username)
+            if get_actual_storage(username) + delta > user_quota:
+                return JSONResponse({"error": "Storage quota exceeded"}, status_code=400)
+
         file.filepath = ver.filepath
         file.filehash = ver.filehash
         file.size = ver.size
+        file.is_reference = new_is_ref
         file.version = ver.version_number
         db.commit()
 
@@ -1762,6 +1828,21 @@ async def restore_file(file_id: int, request: Request):
         if not file:
             raise HTTPException(404)
 
+        other_original = db.query(UserFile).filter(
+            UserFile.filehash == file.filehash,
+            UserFile.username == username,
+            UserFile.is_reference == 0,
+            UserFile.is_trashed == 0,
+            UserFile.id != file.id
+        ).first()
+        new_is_ref = 1 if other_original else 0
+
+        if new_is_ref == 0:
+            user_quota = get_user_quota_bytes(db, username)
+            if get_actual_storage(username) + (file.size or 0) > user_quota:
+                return RedirectResponse("/dashboard?error=Storage+quota+exceeded+cannot+restore#trash", status_code=303)
+
+        file.is_reference = new_is_ref
         file.is_trashed = 0
         file.trashed_at = None
         db.commit()
@@ -1787,6 +1868,8 @@ async def empty_trash(request: Request):
 
         for file in trashed:
             disk_cleanup_targets.append((file.filehash, file.filepath))
+            for v in db.query(FileVersion).filter(FileVersion.file_id == file.id).all():
+                disk_cleanup_targets.append((v.filehash, v.filepath))
             db.query(SharedFile).filter(SharedFile.file_id == file.id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file.id).delete()
             db.query(FileComment).filter(FileComment.file_id == file.id).delete()
@@ -1817,6 +1900,7 @@ async def delete(request: Request, file_id: int = Form(...)):
         target_hash = file.filehash
         target_path = file.filepath
         deleted_filename = file.filename
+        version_targets = [(v.filehash, v.filepath) for v in db.query(FileVersion).filter(FileVersion.file_id == file_id).all()]
 
         db.query(SharedFile).filter(SharedFile.file_id == file_id).delete()
         db.query(FileVersion).filter(FileVersion.file_id == file_id).delete()
@@ -1825,6 +1909,8 @@ async def delete(request: Request, file_id: int = Form(...)):
         db.commit()
 
         cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
+        for vh, vp in version_targets:
+            cleanup_disk_file_if_unreferenced(db, vh, vp)
         log_activity(db, username, "delete", f"Permanently deleted {deleted_filename}")
     finally:
         db.close()
@@ -1854,6 +1940,8 @@ async def bulk_delete(request: Request):
                 continue
 
             disk_cleanup_targets.append((file.filehash, file.filepath))
+            for v in db.query(FileVersion).filter(FileVersion.file_id == file.id).all():
+                disk_cleanup_targets.append((v.filehash, v.filepath))
 
             db.query(SharedFile).filter(SharedFile.file_id == file_id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file_id).delete()
@@ -1934,12 +2022,14 @@ async def delete_folder(request: Request, folder_path: str = Form(...)):
     try:
         folder_files = db.query(UserFile).filter(
             UserFile.username == username,
-            UserFile.folder == folder_path
+            UserFile.folder.like(f"{folder_path}%")
         ).all()
 
         disk_cleanup_targets = []
         for file in folder_files:
             disk_cleanup_targets.append((file.filehash, file.filepath))
+            for v in db.query(FileVersion).filter(FileVersion.file_id == file.id).all():
+                disk_cleanup_targets.append((v.filehash, v.filepath))
 
             db.query(SharedFile).filter(SharedFile.file_id == file.id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file.id).delete()
