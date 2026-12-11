@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Dashboard - {{ username }} | Vaultix</title>
     <link rel="stylesheet" href="/static/style.css">
     <script>
@@ -12,23 +13,38 @@
         })();
     </script>
     <style>
-        .navbar {
-            background: var(--bg-card);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            padding: 14px 0;
+        /* === MODERN CLOUD DRIVE APP SHELL === */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+            background: var(--bg-primary);
         }
 
-        .navbar-inner {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 0 28px;
+        /* Left Sidebar */
+        .app-sidebar {
+            width: 264px;
+            flex-shrink: 0;
+            background: var(--bg-sidebar);
+            border-inline-end: 1px solid var(--border-color);
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 18px 14px;
+            z-index: 200;
+            transition: transform 0.25s ease;
         }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 190;
+        }
+        .sidebar-backdrop.active { display: block; }
 
         .brand-logo {
             font-size: 19px;
@@ -36,15 +52,224 @@
             color: var(--text-primary);
             display: flex;
             align-items: center;
-            gap: 9px;
+            gap: 10px;
             text-decoration: none;
             letter-spacing: -0.4px;
+            padding: 4px 10px 16px;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--accent-subtle);
+            color: var(--accent-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-cta {
+            width: 100%;
+            padding: 10px 16px;
+            font-size: 13.5px;
+            border-radius: var(--radius-md);
+            margin-bottom: 18px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-section-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            padding: 8px 12px 6px;
+        }
+
+        .tab-btn {
+            width: 100%;
+            padding: 9px 12px;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            text-align: start;
+        }
+
+        .tab-btn-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .tab-count {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: var(--radius-full);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-subtle);
+            color: var(--accent-text);
+        }
+
+        .tab-btn.active .tab-count {
+            background: var(--accent-primary);
+            color: #FFFFFF;
+        }
+
+        /* Sidebar Storage Widget */
+        .sidebar-storage {
+            margin-top: 14px;
+            padding: 14px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+        }
+
+        .breakdown-bar {
+            display: flex;
+            height: 7px;
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            background: var(--border-color);
+            margin: 10px 0 8px;
+        }
+
+        .breakdown-seg { height: 100%; transition: width 0.3s ease; }
+        .seg-img { background: #0D9488; }
+        .seg-doc { background: #2563EB; }
+        .seg-vid { background: #D97706; }
+        .seg-aud { background: #7C3AED; }
+        .seg-code { background: #059669; }
+        .seg-arch { background: #DC2626; }
+        .seg-oth { background: #64748B; }
+
+        .breakdown-legend {
+            display: flex;
+            gap: 8px 12px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .legend-chip { display: inline-flex; align-items: center; gap: 4px; }
+        .legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+        /* Right Main Workspace */
+        .app-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sticky Top Header */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+        }
+
+        .topbar-search-wrap {
+            flex: 1;
+            max-width: 540px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-full);
+            padding: 5px 10px 5px 14px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .topbar-search-wrap:focus-within {
+            background: var(--bg-card);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-ring);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 120px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13.5px;
+            padding: 4px 0;
+            outline: none;
+        }
+        .search-box::placeholder { color: var(--text-muted); }
+
+        .content-search-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 3px 9px;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .content-search-pill:has(:checked) {
+            background: var(--accent-subtle);
+            color: var(--accent-text);
+            border-color: var(--accent-primary);
         }
 
         .navbar-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         .theme-toggle-btn {
@@ -55,7 +280,7 @@
             height: 34px;
             border-radius: var(--radius-sm);
             cursor: pointer;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             transition: all 0.15s ease;
@@ -63,123 +288,106 @@
         .theme-toggle-btn:hover {
             color: var(--text-primary);
             border-color: var(--text-muted);
+            background: var(--bg-card-hover);
         }
 
         .user-pill {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             font-size: 13px;
             font-weight: 600;
-            padding: 5px 12px;
+            padding: 5px 12px 5px 7px;
             background: var(--bg-subtle);
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius-full);
             color: var(--text-primary);
+        }
+
+        .user-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
         }
 
         .main-container {
-            max-width: 1400px;
-            margin: 28px auto;
-            padding: 0 28px;
+            width: 100%;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 24px 28px 64px;
         }
 
-        /* Metric Cards */
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .metric-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 18px 20px;
-            box-shadow: var(--shadow-subtle);
-        }
-
-        .metric-label {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            margin-bottom: 4px;
+        /* Workspace Header & Compact Stats */
+        .workspace-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 18px;
         }
 
-        .metric-value {
-            font-size: 24px;
+        .workspace-title {
+            font-size: 22px;
             font-weight: 800;
+            letter-spacing: -0.4px;
             color: var(--text-primary);
         }
 
-        .metric-sub {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-top: 2px;
+        .kpi-strip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        /* Storage Breakdown Bar */
-        .analytics-panel {
+        .kpi-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 18px 20px;
-            margin-bottom: 24px;
+            border-radius: var(--radius-full);
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
             box-shadow: var(--shadow-subtle);
         }
 
-        .breakdown-bar {
-            display: flex;
-            height: 8px;
-            border-radius: 4px;
-            overflow: hidden;
-            background: var(--border-subtle);
-            margin: 12px 0;
+        .kpi-pill strong {
+            color: var(--text-primary);
+            font-weight: 700;
         }
 
-        .breakdown-seg { height: 100%; transition: width 0.3s ease; }
-        .seg-img { background: #0D9488; }
-        .seg-doc { background: #2563EB; }
-        .seg-vid { background: #D97706; }
-        .seg-aud { background: #7C3AED; }
-        .seg-code { background: #059669; }
-        .seg-arch { background: #DC2626; }
-        .seg-oth { background: #6B7280; }
+        .kpi-pill.kpi-success strong { color: var(--success); }
 
-        .breakdown-legend {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-
-        .legend-chip { display: flex; align-items: center; gap: 5px; }
-        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
-
-        /* Upload Box */
+        /* Collapsible Upload Panel */
         .upload-panel {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 22px;
-            margin-bottom: 24px;
-            box-shadow: var(--shadow-subtle);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-card);
         }
+        .upload-panel.collapsed { display: none; }
 
         .dropzone-box {
             border: 2px dashed var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 32px 20px;
+            border-radius: var(--radius-md);
+            padding: 26px 20px;
             text-align: center;
             cursor: pointer;
             background: var(--bg-primary);
-            transition: all 0.15s ease;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
         }
 
         .dropzone-box:hover, .dropzone-box.dragover {
@@ -189,7 +397,7 @@
 
         .dropzone-file-list {
             margin-top: 12px;
-            padding: 10px;
+            padding: 10px 12px;
             background: var(--bg-primary);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
@@ -201,146 +409,115 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 6px 8px;
+            padding: 6px 6px;
+            font-size: 12.5px;
+        }
+        .dropzone-file-row:not(:last-child) {
             border-bottom: 1px solid var(--border-subtle);
-            font-size: 12px;
         }
 
-        .dropzone-file-row:last-child { border-bottom: none; }
+        /* Filter & Sort Bar */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
 
-        /* Search & Filter Toolbar */
-        .toolbar {
+        .filter-pills {
+            display: inline-flex;
+            gap: 4px;
+            flex-wrap: wrap;
             background: var(--bg-card);
             border: 1px solid var(--border-color);
+            padding: 4px;
             border-radius: var(--radius-md);
-            padding: 14px 18px;
-            margin-bottom: 24px;
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            flex-wrap: wrap;
             box-shadow: var(--shadow-subtle);
         }
 
-        .search-box {
-            flex: 1;
-            min-width: 220px;
-            padding: 8px 12px;
-            font-size: 13px;
-            font-family: inherit;
-            border: 1px solid var(--border-color);
+        .filter-chip {
+            padding: 5px 12px;
+            border: none;
             border-radius: var(--radius-sm);
-            background: var(--bg-secondary);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .filter-chip:hover {
+            background: var(--bg-subtle);
             color: var(--text-primary);
         }
 
-        .search-box:focus {
-            outline: none;
-            border-color: var(--accent-primary);
-        }
-
-        .filter-chip {
-            padding: 6px 12px;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            background: var(--bg-secondary);
-            color: var(--text-secondary);
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .filter-chip.active, .filter-chip:hover {
+        .filter-chip.active {
             background: var(--accent-primary);
             color: #FFFFFF;
-            border-color: var(--accent-primary);
         }
 
         .select-control {
-            padding: 6px 10px;
-            font-size: 12px;
+            padding: 7px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
             font-family: inherit;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            background: var(--bg-secondary);
+            background: var(--bg-card);
             color: var(--text-primary);
-        }
-
-        /* Tabs */
-        .tabs-header {
-            display: flex;
-            gap: 6px;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 20px;
-            overflow-x: auto;
-        }
-
-        .tab-btn {
-            padding: 9px 16px;
-            background: transparent;
-            border: none;
-            border-bottom: 2px solid transparent;
-            color: var(--text-secondary);
-            font-size: 13px;
-            font-weight: 600;
             cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.15s ease;
-            white-space: nowrap;
-        }
-
-        .tab-btn:hover { color: var(--text-primary); }
-        .tab-btn.active {
-            color: var(--accent-primary);
-            border-bottom-color: var(--accent-primary);
+            box-shadow: var(--shadow-subtle);
         }
 
         .tab-pane { display: none; }
         .tab-pane.active { display: block; }
 
         /* Folder & File Sections */
-        .folder-group { margin-bottom: 24px; }
-        
-        .folder-banner {
+        .folder-group {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 10px 16px;
-            margin-bottom: 8px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .folder-banner {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            padding: 11px 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
             font-size: 13px;
             font-weight: 700;
             color: var(--text-primary);
         }
 
         .file-card-row {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 12px 16px;
-            margin-bottom: 6px;
+            padding: 12px 18px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            gap: 14px;
+            transition: background-color 0.12s ease;
+        }
+        .file-card-row:not(:last-child) {
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         .file-card-row:hover {
-            border-color: var(--accent-primary);
             background-color: var(--bg-card-hover);
         }
 
         .file-card-row.selected {
             background-color: var(--accent-subtle);
-            border-color: var(--accent-primary);
         }
 
         .file-info-group {
@@ -351,27 +528,48 @@
             min-width: 0;
         }
 
+        .file-type-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+        }
+        .file-type-icon.type-img { background: var(--accent-subtle); color: var(--accent-text); }
+        .file-type-icon.type-code { background: var(--success-bg); color: var(--success); }
+        .file-type-icon.type-audio { background: var(--purple-bg); color: var(--purple); }
+        .file-type-icon.type-doc { background: var(--info-bg); color: var(--info); }
+
         .file-name-text {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
             color: var(--text-primary);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            cursor: pointer;
+        }
+        .file-name-text:hover {
+            color: var(--accent-text);
         }
 
         .file-meta-text {
-            font-size: 11px;
+            font-size: 12px;
             color: var(--text-muted);
             display: flex;
-            gap: 10px;
-            margin-top: 2px;
+            gap: 8px;
+            margin-top: 3px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         .file-action-buttons {
             display: flex;
-            gap: 4px;
+            gap: 2px;
             align-items: center;
             flex-shrink: 0;
         }
@@ -383,13 +581,21 @@
             color: var(--text-muted);
             display: inline-flex;
             align-items: center;
-            padding: 2px;
-            transition: color 0.15s ease;
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            transition: color 0.15s ease, transform 0.15s ease;
         }
+        .star-toggle-btn:hover { color: var(--star); transform: scale(1.1); }
+        .star-toggle-btn.starred { color: var(--star); }
+        .star-toggle-btn.starred svg { fill: var(--star); }
 
-        .star-toggle-btn.starred {
-            color: var(--star);
-            fill: var(--star);
+        /* Standalone Cards in Secondary Tabs */
+        .standalone-list {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
         }
 
         /* Floating Bulk Action Bar */
@@ -400,8 +606,8 @@
             transform: translateX(-50%);
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 10px 18px;
+            border-radius: var(--radius-full);
+            padding: 10px 20px;
             box-shadow: var(--shadow-elevated);
             display: none;
             align-items: center;
@@ -417,7 +623,7 @@
             right: 24px;
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
+            border-radius: var(--radius-lg);
             padding: 12px 16px;
             box-shadow: var(--shadow-elevated);
             display: none;
@@ -432,24 +638,24 @@
         .modal-overlay {
             display: none;
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(15, 18, 22, 0.6);
-            backdrop-filter: blur(2px);
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
             z-index: 1000;
             align-items: center;
             justify-content: center;
+            padding: 16px;
         }
         .modal-overlay.active { display: flex; }
 
         .modal-box {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
+            border-radius: var(--radius-lg);
             padding: 24px;
-            max-width: 560px;
-            width: 92%;
-            max-height: 85vh;
+            max-width: 540px;
+            width: 100%;
+            max-height: 86vh;
             overflow-y: auto;
             box-shadow: var(--shadow-modal);
             position: relative;
@@ -458,29 +664,30 @@
 
         .modal-close-btn {
             position: absolute;
-            top: 14px; right: 14px;
+            top: 16px; right: 16px;
             background: var(--bg-subtle);
             color: var(--text-secondary);
             border: none;
-            width: 28px; height: 28px;
-            border-radius: var(--radius-sm);
+            width: 30px; height: 30px;
+            border-radius: var(--radius-full);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: background-color 0.15s ease, color 0.15s ease;
         }
-        .modal-close-btn:hover { color: var(--text-primary); }
+        .modal-close-btn:hover { background: var(--border-color); color: var(--text-primary); }
 
         .editor-box {
             width: 100%;
             height: 380px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 13px;
-            line-height: 1.5;
-            padding: 12px;
+            line-height: 1.55;
+            padding: 14px;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            background: var(--bg-secondary);
+            background: var(--bg-primary);
             color: var(--text-primary);
             resize: vertical;
         }
@@ -488,303 +695,368 @@
         .markdown-box {
             height: 380px;
             overflow-y: auto;
-            padding: 14px;
+            padding: 16px;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            background: var(--bg-secondary);
+            background: var(--bg-primary);
             font-size: 14px;
         }
 
         .input-field {
             width: 100%;
-            padding: 8px 12px;
+            padding: 9px 12px;
             font-size: 13px;
             font-family: inherit;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
             background: var(--bg-secondary);
             color: var(--text-primary);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
         .input-field:focus {
             outline: none;
             border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-ring);
         }
 
         .timeline-box {
             position: relative;
-            padding-left: 20px;
+            padding-inline-start: 22px;
         }
         .timeline-box::before {
             content: '';
             position: absolute;
-            left: 6px; top: 6px; bottom: 6px;
+            inset-inline-start: 6px; top: 6px; bottom: 6px;
             width: 2px;
             background: var(--border-color);
         }
         .timeline-node {
             position: relative;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
         .timeline-bullet {
             position: absolute;
-            left: -20px; top: 4px;
+            inset-inline-start: -22px; top: 10px;
             width: 14px; height: 14px;
             border-radius: 50%;
             background: var(--accent-primary);
-            border: 2px solid var(--bg-card);
+            border: 3px solid var(--bg-primary);
         }
         .timeline-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            box-shadow: var(--shadow-subtle);
         }
 
         .empty-slate {
             text-align: center;
-            padding: 48px 20px;
+            padding: 56px 24px;
             color: var(--text-secondary);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+        }
+
+        /* Responsive Mobile Drawer */
+        @media (max-width: 960px) {
+            .app-sidebar {
+                position: fixed;
+                inset-block: 0;
+                inset-inline-start: 0;
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-modal);
+            }
+            .app-sidebar.open {
+                transform: translateX(0);
+            }
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+            .topbar {
+                padding: 10px 16px;
+            }
+            .main-container {
+                padding: 18px 16px 64px;
+            }
+            .user-pill span, .hide-mobile {
+                display: none;
+            }
+            .file-card-row {
+                flex-wrap: wrap;
+                padding: 12px 14px;
+            }
+            .file-action-buttons {
+                width: 100%;
+                justify-content: flex-end;
+                padding-top: 6px;
+                border-top: 1px solid var(--border-subtle);
+            }
         }
     </style>
 </head>
 <body>
-    <header class="navbar">
-        <div class="navbar-inner">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <div class="app-shell">
+        <!-- LEFT SIDEBAR -->
+        <aside class="app-sidebar" id="appSidebar" aria-label="Primary Navigation">
             <a href="/dashboard" class="brand-logo">
-                <svg class="icon icon-lg" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                <span class="brand-mark">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                </span>
                 Vaultix
             </a>
 
-            <div class="navbar-actions">
-                {% if is_admin %}
-                <a href="/admin" class="btn btn-sm btn-secondary">
-                    <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    Admin Console
-                </a>
+            <button type="button" class="btn btn-primary sidebar-cta" id="toggleUploadPanelBtn">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                Upload Files
+            </button>
+
+            <nav class="sidebar-nav">
+                <div class="sidebar-section-label">Workspace</div>
+                <button class="tab-btn active" data-tab="my-files" data-title="My Files">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
+                        My Files
+                    </span>
+                    <span class="tab-count">{{ files|length }}</span>
+                </button>
+                <button class="tab-btn" data-tab="starred" data-title="Starred">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" style="color: var(--star);" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        Starred
+                    </span>
+                    <span class="tab-count">{{ starred_files|length }}</span>
+                </button>
+                <button class="tab-btn" data-tab="shared-with-me" data-title="Shared With Me">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/></svg>
+                        Shared With Me
+                    </span>
+                    <span class="tab-count">{{ shared_with_me_files|length }}</span>
+                </button>
+                <button class="tab-btn" data-tab="shared-by-me" data-title="Shared By Me">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/></svg>
+                        Shared By Me
+                    </span>
+                    <span class="tab-count">{{ shared_by_me|length }}</span>
+                </button>
+
+                <div class="sidebar-section-label" style="margin-top: 8px;">System</div>
+                <button class="tab-btn" data-tab="trash" data-title="Trash">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        Trash
+                    </span>
+                    <span class="tab-count">{{ trashed_files|length }}</span>
+                </button>
+                <button class="tab-btn" data-tab="activity" data-title="Activity Timeline">
+                    <span class="tab-btn-left">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Activity
+                    </span>
+                </button>
+            </nav>
+
+            <!-- Compact Storage Quota Widget -->
+            <div class="sidebar-storage">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-primary);">Storage</span>
+                    <span style="font-size: 11.5px; font-weight: 600; color: var(--text-secondary);">{{ (actual_used / 1048576)|round(2) }} / {{ quota_mb }} MB</span>
+                </div>
+                {% set total_b = [actual_used, 1]|max %}
+                <div class="breakdown-bar" title="Storage usage by category">
+                    <div class="breakdown-seg seg-img" style="width: {{ (breakdown.images / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-doc" style="width: {{ (breakdown.documents / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-vid" style="width: {{ (breakdown.videos / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-aud" style="width: {{ (breakdown.audio / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-code" style="width: {{ (breakdown.code / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-arch" style="width: {{ (breakdown.archives / total_b * 100)|round(1) }}%"></div>
+                    <div class="breakdown-seg seg-oth" style="width: {{ (breakdown.other / total_b * 100)|round(1) }}%"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted);">
+                    <span>Logical: {{ (original_uploaded / 1048576)|round(2) }} MB</span>
+                    <span style="color: var(--success); font-weight: 700;">{{ savings_percent|round(0)|int }}% saved</span>
+                </div>
+                <div class="breakdown-legend">
+                    <span class="legend-chip"><span class="legend-dot seg-img"></span>Img</span>
+                    <span class="legend-chip"><span class="legend-dot seg-doc"></span>Doc</span>
+                    <span class="legend-chip"><span class="legend-dot seg-code"></span>Code</span>
+                    <span class="legend-chip"><span class="legend-dot seg-vid"></span>Vid</span>
+                    <span class="legend-chip"><span class="legend-dot seg-aud"></span>Aud</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT MAIN AREA -->
+        <div class="app-main">
+            <!-- Sticky Topbar -->
+            <header class="topbar">
+                <button type="button" class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+                    <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+
+                <div class="topbar-search-wrap">
+                    <svg class="icon icon-sm" style="color: var(--text-muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>
+                    <input type="text" id="searchInput" class="search-box" placeholder="Search files, tags, or contents...">
+                    <label class="content-search-pill" title="Search inside text & code files">
+                        <input type="checkbox" id="contentSearchCheckbox" style="width: 13px; height: 13px;">
+                        <span>In files</span>
+                    </label>
+                </div>
+
+                <div class="navbar-actions">
+                    <button type="button" id="openRemoteUrlBtn" class="btn btn-sm btn-secondary hide-mobile" title="Import file from URL">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        Import URL
+                    </button>
+
+                    {% if is_admin %}
+                    <a href="/admin" class="btn btn-sm btn-secondary hide-mobile">
+                        <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Admin
+                    </a>
+                    {% endif %}
+
+                    <button class="btn btn-sm btn-secondary hide-mobile" id="openSettingsBtn">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        API
+                    </button>
+
+                    <button class="theme-toggle-btn" id="themeToggle" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">
+                        <svg class="icon icon-sm" id="themeIcon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    </button>
+
+                    <div class="user-pill" title="Signed in as {{ username }}">
+                        <span class="user-avatar">{{ username[:1] }}</span>
+                        <span>{{ username }}</span>
+                    </div>
+
+                    <button type="button" class="btn btn-icon btn-icon-danger" title="Sign Out" aria-label="Sign Out" onclick="openLogoutModal()">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <main class="main-container">
+                <!-- Status alerts -->
+                {% if status_msg %}
+                <div style="background: var(--success-bg); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.25); padding: 11px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>{{ status_msg }}</span>
+                </div>
+                {% endif %}
+                {% if error_msg %}
+                <div style="background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); padding: 11px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    <span>{{ error_msg }}</span>
+                </div>
                 {% endif %}
 
-                <button class="btn btn-sm btn-secondary" id="openSettingsBtn">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    API & Keys
-                </button>
-
-                <button class="theme-toggle-btn" id="themeToggle" title="Toggle Theme">
-                    <svg class="icon icon-sm" id="themeIcon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                </button>
-
-                <div class="user-pill">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    <span>{{ username }}</span>
+                <!-- Workspace Header & Compact KPIs -->
+                <div class="workspace-header">
+                    <h1 class="workspace-title" id="workspaceTitle">My Files</h1>
+                    <div class="kpi-strip">
+                        <span class="kpi-pill">
+                            Used <strong>{{ (actual_used / 1048576)|round(2) }} / {{ quota_mb }} MB</strong>
+                        </span>
+                        <span class="kpi-pill kpi-success">
+                            Dedup Saved <strong>{{ (saved_space / 1048576)|round(2) }} MB</strong>
+                        </span>
+                        <span class="kpi-pill">
+                            Files <strong>{{ files|length }}</strong>
+                        </span>
+                    </div>
                 </div>
 
-                <button type="button" class="btn btn-sm btn-secondary" title="Sign Out" onclick="openLogoutModal()" style="display: inline-flex; align-items: center; gap: 6px;">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-                    Logout
-                </button>
-            </div>
-        </div>
-    </header>
+                <!-- Collapsible Upload Panel (open by default only when empty) -->
+                <div class="upload-panel {% if files|length > 0 %}collapsed{% endif %}" id="uploadPanel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 13.5px; font-weight: 700; color: var(--text-primary);">Upload Files</span>
+                        <button type="button" class="btn btn-icon" id="closeUploadPanelBtn" title="Hide upload panel" aria-label="Hide upload panel">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                    <div class="dropzone-box" id="dropzone">
+                        <div style="color: var(--accent-primary); margin-bottom: 6px;">
+                            <svg class="icon icon-xl" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                        </div>
+                        <div style="font-weight: 700; font-size: 14px;">Drop files here or click Browse</div>
+                        <div style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">Smart SHA-256 deduplication enabled &middot; Up to 5 MB per file</div>
+                    </div>
 
-    <main class="main-container">
-        <!-- Status alerts -->
-        {% if status_msg %}
-        <div style="background: var(--success-bg); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.2); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>{{ status_msg }}</span>
-        </div>
-        {% endif %}
-        {% if error_msg %}
-        <div style="background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.2); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-            <span>{{ error_msg }}</span>
-        </div>
-        {% endif %}
+                    <div id="dropzoneFileList" class="dropzone-file-list" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <span style="font-size: 12px; font-weight: 700;">Selected Files (<span id="fileCountBadge">0</span>)</span>
+                            <button type="button" class="btn btn-sm btn-danger" id="clearAllBtn">Clear</button>
+                        </div>
+                        <div id="fileListContainer"></div>
+                    </div>
 
-        <!-- Metrics Grid -->
-        <div class="metrics-grid">
-            <div class="metric-card">
-                <div class="metric-label">
-                    <span>Physical Storage</span>
-                    <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                    <div style="display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" id="chooseBtn" class="btn btn-secondary btn-sm">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            Browse Files
+                        </button>
+
+                        <select id="folderSelect" class="select-control">
+                            <option value="/">Root (/)</option>
+                            {% set unique_folders = [] %}
+                            {% for file in files %}
+                                {% if file.filename.startswith(".folder_marker") and file.folder != "/" %}
+                                    {% set folder_path = file.folder.rstrip("/") %}
+                                    {% if folder_path not in unique_folders %}
+                                        {% set _ = unique_folders.append(folder_path) %}
+                                        <option value="{{ file.folder }}">{{ folder_path }}</option>
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+
+                        <button type="button" id="uploadBtn" class="btn btn-primary btn-sm" style="margin-inline-start: auto;">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                            Start Upload
+                        </button>
+                    </div>
+
+                    <input type="file" id="fileInput" multiple style="display:none;">
+                    <progress id="progressBar" value="0" max="100" style="width: 100%; height: 5px; margin-top: 10px; display: none;"></progress>
+                    <div id="messages" style="margin-top: 10px;"></div>
                 </div>
-                <div class="metric-value">{{ (actual_used / 1048576)|round(2) }} MB</div>
-                <div class="metric-sub">of {{ quota_mb }} MB allowed</div>
-            </div>
 
-            <div class="metric-card">
-                <div class="metric-label">
-                    <span>Logical Total</span>
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/></svg>
+                <!-- Filter & Sort Bar -->
+                <div class="filter-bar">
+                    <div class="filter-pills">
+                        <button class="filter-chip active" data-filter="all">All</button>
+                        <button class="filter-chip" data-filter="images">Images</button>
+                        <button class="filter-chip" data-filter="documents">Docs</button>
+                        <button class="filter-chip" data-filter="videos">Videos</button>
+                        <button class="filter-chip" data-filter="audio">Audio</button>
+                        <button class="filter-chip" data-filter="code">Code</button>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <select class="select-control" id="sortSelect" aria-label="Sort files">
+                            <option value="name-asc">Name (A-Z)</option>
+                            <option value="name-desc">Name (Z-A)</option>
+                            <option value="date-desc">Newest First</option>
+                            <option value="date-asc">Oldest First</option>
+                            <option value="size-desc">Largest First</option>
+                            <option value="size-asc">Smallest First</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="metric-value">{{ (original_uploaded / 1048576)|round(2) }} MB</div>
-                <div class="metric-sub">Across all folders</div>
-            </div>
 
-            <div class="metric-card">
-                <div class="metric-label">
-                    <span>Deduplicated</span>
-                    <svg class="icon icon-sm" style="color: var(--success);" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                <!-- Full-Text Matches Panel -->
+                <div id="contentSearchResultsBox" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; display: none; box-shadow: var(--shadow-card);">
+                    <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>
+                        Content Matches
+                    </div>
+                    <div id="contentMatchesContainer"></div>
                 </div>
-                <div class="metric-value" style="color: var(--success);">{{ (saved_space / 1048576)|round(2) }} MB</div>
-                <div class="metric-sub">{{ savings_percent|round(1) }}% saved space</div>
-            </div>
-
-            <div class="metric-card">
-                <div class="metric-label">
-                    <span>Active Files</span>
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
-                </div>
-                <div class="metric-value">{{ files|length }}</div>
-                <div class="metric-sub">{{ trashed_files|length }} in trash</div>
-            </div>
-        </div>
-
-        <!-- Storage Category Breakdown -->
-        <div class="analytics-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Storage Distribution</span>
-                <span style="font-size: 12px; color: var(--text-secondary);">{{ (actual_used / 1048576)|round(2) }} MB / {{ quota_mb }} MB</span>
-            </div>
-            
-            {% set total_b = [actual_used, 1]|max %}
-            <div class="breakdown-bar">
-                <div class="breakdown-seg seg-img" style="width: {{ (breakdown.images / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-doc" style="width: {{ (breakdown.documents / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-vid" style="width: {{ (breakdown.videos / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-aud" style="width: {{ (breakdown.audio / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-code" style="width: {{ (breakdown.code / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-arch" style="width: {{ (breakdown.archives / total_b * 100)|round(1) }}%"></div>
-                <div class="breakdown-seg seg-oth" style="width: {{ (breakdown.other / total_b * 100)|round(1) }}%"></div>
-            </div>
-
-            <div class="breakdown-legend">
-                <div class="legend-chip"><span class="legend-dot seg-img"></span> Images ({{ (breakdown.images/1048576)|round(2) }} MB)</div>
-                <div class="legend-chip"><span class="legend-dot seg-doc"></span> Documents ({{ (breakdown.documents/1048576)|round(2) }} MB)</div>
-                <div class="legend-chip"><span class="legend-dot seg-vid"></span> Videos ({{ (breakdown.videos/1048576)|round(2) }} MB)</div>
-                <div class="legend-chip"><span class="legend-dot seg-aud"></span> Audio ({{ (breakdown.audio/1048576)|round(2) }} MB)</div>
-                <div class="legend-chip"><span class="legend-dot seg-code"></span> Code ({{ (breakdown.code/1048576)|round(2) }} MB)</div>
-                <div class="legend-chip"><span class="legend-dot seg-arch"></span> Archives ({{ (breakdown.archives/1048576)|round(2) }} MB)</div>
-            </div>
-        </div>
-
-        <!-- Upload Panel -->
-        <div class="upload-panel">
-            <div class="dropzone-box" id="dropzone">
-                <div style="color: var(--accent-primary); margin-bottom: 8px;">
-                    <svg class="icon icon-xl" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-                </div>
-                <div style="font-weight: 700; font-size: 14px;">Drag & Drop files to upload</div>
-                <div style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">Global cross-user deduplication enabled (max 5 MB per file)</div>
-            </div>
-
-            <div id="dropzoneFileList" class="dropzone-file-list" style="display: none;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 12px; font-weight: 700;">Selected Files (<span id="fileCountBadge">0</span>)</span>
-                    <button type="button" class="btn btn-sm btn-danger" id="clearAllBtn">Clear</button>
-                </div>
-                <div id="fileListContainer"></div>
-            </div>
-
-            <div style="display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap;">
-                <button type="button" id="chooseBtn" class="btn btn-secondary btn-sm">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                    Browse Files
-                </button>
-                
-                <button type="button" id="openRemoteUrlBtn" class="btn btn-secondary btn-sm">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    Import from URL
-                </button>
-
-                <select id="folderSelect" class="select-control">
-                    <option value="/">Root (/)</option>
-                    {% set unique_folders = [] %}
-                    {% for file in files %}
-                        {% if file.filename.startswith(".folder_marker") and file.folder != "/" %}
-                            {% set folder_path = file.folder.rstrip("/") %}
-                            {% if folder_path not in unique_folders %}
-                                {% set _ = unique_folders.append(folder_path) %}
-                                <option value="{{ file.folder }}">{{ folder_path }}</option>
-                            {% endif %}
-                        {% endif %}
-                    {% endfor %}
-                </select>
-
-                <button type="button" id="uploadBtn" class="btn btn-primary btn-sm">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                    Start Upload
-                </button>
-            </div>
-
-            <input type="file" id="fileInput" multiple style="display:none;">
-            <progress id="progressBar" value="0" max="100" style="width: 100%; height: 4px; margin-top: 10px; display: none;"></progress>
-            <div id="messages" style="margin-top: 10px;"></div>
-        </div>
-
-        <!-- Search & Filter Toolbar -->
-        <div class="toolbar">
-            <input type="text" id="searchInput" class="search-box" placeholder="Filter files by name or tag...">
-            
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
-                <input type="checkbox" id="contentSearchCheckbox">
-                Search contents
-            </label>
-
-            <div style="display: flex; gap: 4px;">
-                <button class="filter-chip active" data-filter="all">All</button>
-                <button class="filter-chip" data-filter="images">Images</button>
-                <button class="filter-chip" data-filter="documents">Docs</button>
-                <button class="filter-chip" data-filter="videos">Videos</button>
-                <button class="filter-chip" data-filter="audio">Audio</button>
-                <button class="filter-chip" data-filter="code">Code</button>
-            </div>
-
-            <select class="select-control" id="sortSelect">
-                <option value="name-asc">Name (A-Z)</option>
-                <option value="name-desc">Name (Z-A)</option>
-                <option value="date-desc">Newest First</option>
-                <option value="date-asc">Oldest First</option>
-                <option value="size-desc">Largest First</option>
-                <option value="size-asc">Smallest First</option>
-            </select>
-        </div>
-
-        <!-- Full-Text Matches Panel -->
-        <div id="contentSearchResultsBox" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 24px; display: none;">
-            <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" x2="16.65"/></svg>
-                Content Matches
-            </div>
-            <div id="contentMatchesContainer"></div>
-        </div>
-
-        <!-- Tabs Navigation -->
-        <div class="tabs-header">
-            <button class="tab-btn active" data-tab="my-files">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
-                My Files ({{ files|length }})
-            </button>
-            <button class="tab-btn" data-tab="starred">
-                <svg class="icon icon-sm" style="color: var(--star);" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                Starred ({{ starred_files|length }})
-            </button>
-            <button class="tab-btn" data-tab="shared-with-me">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/></svg>
-                Shared With Me ({{ shared_with_me_files|length }})
-            </button>
-            <button class="tab-btn" data-tab="shared-by-me">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/></svg>
-                Shared By Me ({{ shared_by_me|length }})
-            </button>
-            <button class="tab-btn" data-tab="trash">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                Trash ({{ trashed_files|length }})
-            </button>
-            <button class="tab-btn" data-tab="activity">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Activity Timeline
-            </button>
-        </div>
 
         <!-- TAB 1: MY FILES -->
         <div class="tab-pane active" id="my-files">
@@ -858,7 +1130,7 @@
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
 
-                            <div style="color: var(--accent-primary);">
+                            <div class="file-type-icon {{ 'type-img' if is_img else 'type-audio' if is_audio else 'type-code' if is_text else 'type-doc' }}">
                                 {% if is_img %}
                                     <svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                                 {% elif is_audio %}
@@ -871,7 +1143,7 @@
                             </div>
 
                             <div style="flex: 1; min-width: 0;">
-                                <div class="file-name-text">{{ file.filename }}</div>
+                                <div class="file-name-text btn-preview-file" data-file-id="{{ file.id }}" title="Click to preview {{ file.filename|e }}">{{ file.filename }}</div>
                                 <div class="file-meta-text">
                                     <span>{{ (file.size / 1024)|round(2) }} KB</span>
                                     <span>{{ file.upload_date.strftime('%b %d, %Y') if file.upload_date else '' }}</span>
@@ -904,41 +1176,41 @@
 
                         <div class="file-action-buttons">
                             {% if is_audio %}
-                            <button class="btn btn-sm btn-info btn-play-audio" data-url="/download/{{ file.id }}" data-title="{{ file.filename|e }}" title="Play Audio">
+                            <button class="btn btn-icon btn-icon-accent btn-play-audio" data-url="/download/{{ file.id }}" data-title="{{ file.filename|e }}" title="Play Audio" aria-label="Play Audio">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                             </button>
                             {% endif %}
 
                             {% if is_img %}
-                            <button class="btn btn-sm btn-secondary btn-open-image-editor" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-url="/download/{{ file.id }}" title="Edit Image">
+                            <button class="btn btn-icon btn-open-image-editor" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-url="/download/{{ file.id }}" title="Edit Image" aria-label="Edit Image">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M14.31 8 20.05 17.94"/><path d="M9.69 8h10.36"/></svg>
                             </button>
                             {% endif %}
 
                             {% if is_text %}
-                            <button class="btn btn-sm btn-secondary btn-open-editor" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" title="Edit Text/Code">
+                            <button class="btn btn-icon btn-open-editor" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" title="Edit Text / Code" aria-label="Edit Text or Code">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                             </button>
                             {% endif %}
 
-                            <button class="btn btn-sm btn-secondary btn-open-comments" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" title="Comments">
+                            <button class="btn btn-icon btn-open-comments" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" title="Comments" aria-label="Comments">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                             </button>
 
-                            <button class="btn btn-sm btn-secondary btn-preview-file" data-file-id="{{ file.id }}" title="Preview">
+                            <button class="btn btn-icon btn-preview-file" data-file-id="{{ file.id }}" title="Preview" aria-label="Preview">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
 
-                            <a href="/download/{{ file.id }}" class="btn btn-sm btn-secondary" title="Download">
+                            <a href="/download/{{ file.id }}" class="btn btn-icon btn-icon-accent" title="Download" aria-label="Download">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                             </a>
 
-                            <button class="btn btn-sm btn-secondary btn-adv-share" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-public="{{ file.is_public }}" data-token="{{ file.share_token or '' }}" title="Share">
+                            <button class="btn btn-icon btn-adv-share" data-file-id="{{ file.id }}" data-filename="{{ file.filename|e }}" data-public="{{ file.is_public }}" data-token="{{ file.share_token or '' }}" data-max="{{ file.share_max_downloads or '' }}" title="Share" aria-label="Share">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>
                             </button>
 
                             <form action="/trash/{{ file.id }}" method="post" style="display: inline;">
-                                <button type="submit" class="btn btn-sm btn-danger" title="Move to Trash">
+                                <button type="submit" class="btn btn-icon btn-icon-danger" title="Move to Trash" aria-label="Move to Trash">
                                     <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                 </button>
                             </form>
@@ -1117,7 +1389,9 @@
                 </div>
             {% endif %}
         </div>
-    </main>
+            </main>
+        </div>
+    </div>
 
     <!-- Floating Bulk Actions Bar -->
     <div class="bulk-bar">
@@ -1436,9 +1710,18 @@
         const sunIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg>`;
         const moonIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
 
-        const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const savedTheme = localStorage.getItem('theme') || (colorSchemeQuery.matches ? 'dark' : 'light');
         html.setAttribute('data-theme', savedTheme);
         themeToggle.innerHTML = savedTheme === 'dark' ? sunIcon : moonIcon;
+
+        colorSchemeQuery.addEventListener('change', (e) => {
+            if (!localStorage.getItem('theme')) {
+                const sysTheme = e.matches ? 'dark' : 'light';
+                html.setAttribute('data-theme', sysTheme);
+                themeToggle.innerHTML = sysTheme === 'dark' ? sunIcon : moonIcon;
+            }
+        });
 
         themeToggle.addEventListener('click', () => {
             const currentTheme = html.getAttribute('data-theme');
@@ -1446,6 +1729,43 @@
             html.setAttribute('data-theme', newTheme);
             localStorage.setItem('theme', newTheme);
             themeToggle.innerHTML = newTheme === 'dark' ? sunIcon : moonIcon;
+        });
+
+        // Mobile Sidebar Drawer & Collapsible Upload Panel
+        const appSidebar = document.getElementById('appSidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const uploadPanel = document.getElementById('uploadPanel');
+        const toggleUploadPanelBtn = document.getElementById('toggleUploadPanelBtn');
+        const closeUploadPanelBtn = document.getElementById('closeUploadPanelBtn');
+        const workspaceTitle = document.getElementById('workspaceTitle');
+
+        function closeMobileSidebar() {
+            appSidebar.classList.remove('open');
+            sidebarBackdrop.classList.remove('active');
+        }
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', () => {
+                appSidebar.classList.toggle('open');
+                sidebarBackdrop.classList.toggle('active');
+            });
+        }
+        if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        if (toggleUploadPanelBtn && uploadPanel) {
+            toggleUploadPanelBtn.addEventListener('click', () => {
+                uploadPanel.classList.toggle('collapsed');
+                closeMobileSidebar();
+                if (!uploadPanel.classList.contains('collapsed')) {
+                    uploadPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+        }
+        if (closeUploadPanelBtn && uploadPanel) {
+            closeUploadPanelBtn.addEventListener('click', () => uploadPanel.classList.add('collapsed'));
+        }
+        window.addEventListener('dragenter', () => {
+            if (uploadPanel) uploadPanel.classList.remove('collapsed');
         });
 
         // Tabs
@@ -1456,6 +1776,8 @@
                 tab.classList.add('active');
                 const target = document.getElementById(tab.dataset.tab);
                 if (target) target.classList.add('active');
+                if (workspaceTitle && tab.dataset.title) workspaceTitle.textContent = tab.dataset.title;
+                closeMobileSidebar();
             });
         });
 
