@@ -816,74 +816,79 @@ async def remote_upload(request: Request):
     user_quota = get_user_quota_bytes(db_user, username)
     db_user.close()
 
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Vaultix-RemoteUploader/1.0"})
+    def _fetch_remote_url(target_url: str):
+        req = urllib.request.Request(target_url, headers={"User-Agent": "Vaultix-RemoteUploader/1.0"})
         with urllib.request.urlopen(req, timeout=10) as response:
             content_length = response.headers.get("Content-Length")
             if content_length and int(content_length) > MAX_SINGLE_FILE_BYTES:
-                return JSONResponse({"error": "Remote file exceeds 5 MB size limit"}, status_code=400)
+                return None, "Remote file exceeds 5 MB size limit"
+            data_bytes = response.read(MAX_SINGLE_FILE_BYTES + 1024)
+            if len(data_bytes) > MAX_SINGLE_FILE_BYTES:
+                return None, "Remote file exceeds 5 MB limit"
+            return data_bytes, None
 
-            content = response.read(MAX_SINGLE_FILE_BYTES + 1024)
-            if len(content) > MAX_SINGLE_FILE_BYTES:
-                return JSONResponse({"error": "Remote file exceeds 5 MB limit"}, status_code=400)
+    try:
+        content, fetch_err = await asyncio.to_thread(_fetch_remote_url, url)
+        if fetch_err:
+            return JSONResponse({"error": fetch_err}, status_code=400)
 
-            parsed_url = urllib.parse.urlparse(url)
-            derived_name = os.path.basename(parsed_url.path) or "downloaded_file.bin"
-            safe_name = sanitize_filename(derived_name)
-            file_size = len(content)
+        parsed_url = urllib.parse.urlparse(url)
+        derived_name = os.path.basename(parsed_url.path) or "downloaded_file.bin"
+        safe_name = sanitize_filename(derived_name)
+        file_size = len(content)
 
-            current_used = get_actual_storage(username)
-            if current_used + file_size > user_quota:
-                return JSONResponse({"error": "Storage quota exceeded"}, status_code=400)
+        file_hash = hashlib.sha256(content).hexdigest()
+        global_path = os.path.join(UPLOAD_FOLDER, file_hash)
 
-            sha = hashlib.sha256(content)
-            file_hash = sha.hexdigest()
-            global_path = os.path.join(UPLOAD_FOLDER, file_hash)
+        db = SessionLocal()
+        try:
+            existing = db.query(UserFile).filter(
+                UserFile.filehash == file_hash,
+                UserFile.username == username,
+                UserFile.is_reference == 0,
+                UserFile.is_trashed == 0
+            ).first()
+
+            if not existing:
+                current_used = get_actual_storage(username)
+                if current_used + file_size > user_quota:
+                    return JSONResponse({"error": "Storage quota exceeded"}, status_code=400)
 
             if not os.path.exists(global_path):
                 with open(global_path, "wb") as f:
                     f.write(content)
 
-            db = SessionLocal()
-            try:
-                existing = db.query(UserFile).filter(
-                    UserFile.filehash == file_hash,
-                    UserFile.username == username,
-                    UserFile.is_reference == 0,
-                    UserFile.is_trashed == 0
-                ).first()
+            is_ref = 1 if existing else 0
+            entry = UserFile(
+                filename=safe_name,
+                filepath=global_path,
+                filehash=file_hash,
+                username=username,
+                is_reference=is_ref,
+                size=file_size,
+                folder=folder,
+                version=1
+            )
+            db.add(entry)
+            db.commit()
+            db.refresh(entry)
 
-                is_ref = 1 if existing else 0
-                entry = UserFile(
-                    filename=safe_name,
-                    filepath=global_path,
-                    filehash=file_hash,
-                    username=username,
-                    is_reference=is_ref,
-                    size=file_size,
-                    folder=folder,
-                    version=1
-                )
-                db.add(entry)
-                db.commit()
-                db.refresh(entry)
+            db.add(FileVersion(
+                file_id=entry.id,
+                version_number=1,
+                filename=safe_name,
+                filepath=global_path,
+                filehash=file_hash,
+                size=file_size,
+                created_at=datetime.now(timezone.utc),
+                username=username
+            ))
+            db.commit()
+            log_activity(db, username, "remote_upload", f"Imported {safe_name} via URL into {folder}")
+        finally:
+            db.close()
 
-                db.add(FileVersion(
-                    file_id=entry.id,
-                    version_number=1,
-                    filename=safe_name,
-                    filepath=global_path,
-                    filehash=file_hash,
-                    size=file_size,
-                    created_at=datetime.now(timezone.utc),
-                    username=username
-                ))
-                db.commit()
-                log_activity(db, username, "remote_upload", f"Imported {safe_name} via URL into {folder}")
-            finally:
-                db.close()
-
-            return JSONResponse({"success": True, "filename": safe_name, "size": file_size})
+        return JSONResponse({"success": True, "filename": safe_name, "size": file_size})
 
     except Exception as e:
         return JSONResponse({"error": f"Remote download failed: {str(e)}"}, status_code=500)
@@ -942,15 +947,8 @@ async def api_v1_upload(
     safe_name = sanitize_filename(file.filename or "uploaded_file.bin")
     folder = normalize_folder_path(folder)
 
-    current_used = get_actual_storage(username)
-    if current_used + file_size > user_quota:
-        raise HTTPException(400, detail="Quota exceeded.")
-
     file_hash = hashlib.sha256(content).hexdigest()
     global_path = os.path.join(UPLOAD_FOLDER, file_hash)
-    if not os.path.exists(global_path):
-        with open(global_path, "wb") as f:
-            f.write(content)
 
     db = SessionLocal()
     try:
@@ -960,6 +958,15 @@ async def api_v1_upload(
             UserFile.is_reference == 0,
             UserFile.is_trashed == 0
         ).first()
+
+        if not existing:
+            current_used = get_actual_storage(username)
+            if current_used + file_size > user_quota:
+                raise HTTPException(400, detail="Quota exceeded.")
+
+        if not os.path.exists(global_path):
+            with open(global_path, "wb") as f:
+                f.write(content)
 
         is_ref = 1 if existing else 0
         entry = UserFile(
