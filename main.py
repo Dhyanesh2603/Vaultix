@@ -1121,6 +1121,17 @@ async def get_comments(file_id: int, request: Request):
 
     db = SessionLocal()
     try:
+        file = db.query(UserFile).filter(UserFile.id == file_id, UserFile.is_trashed == 0).first()
+        if not file:
+            return JSONResponse({"error": "File not found"}, status_code=404)
+        if file.username != username:
+            shared = db.query(SharedFile).filter(
+                SharedFile.file_id == file_id,
+                SharedFile.shared_with == username
+            ).first()
+            if not shared:
+                return JSONResponse({"error": "Forbidden"}, status_code=403)
+
         comments = db.query(FileComment).filter(
             FileComment.file_id == file_id
         ).order_by(FileComment.created_at.asc()).all()
@@ -1152,6 +1163,17 @@ async def post_comment(file_id: int, request: Request):
 
     db = SessionLocal()
     try:
+        file = db.query(UserFile).filter(UserFile.id == file_id, UserFile.is_trashed == 0).first()
+        if not file:
+            return JSONResponse({"error": "File not found"}, status_code=404)
+        if file.username != username:
+            shared = db.query(SharedFile).filter(
+                SharedFile.file_id == file_id,
+                SharedFile.shared_with == username
+            ).first()
+            if not shared:
+                return JSONResponse({"error": "Forbidden"}, status_code=403)
+
         new_comment = FileComment(
             file_id=file_id,
             username=username,
