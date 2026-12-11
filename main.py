@@ -693,6 +693,9 @@ async def upload(request: Request, folder: str = Form("/"), files: list[UploadFi
                 file_size = len(content)
 
                 if file_size > MAX_SINGLE_FILE_BYTES:
+                    for tp, *_ in temp_files:
+                        if os.path.exists(tp):
+                            os.remove(tp)
                     return JSONResponse(
                         {"results": [], "error": f"'{safe_name}' exceeds the 5 MB per-file limit."},
                         status_code=400,
