@@ -759,6 +759,9 @@
             border-radius: var(--radius-lg);
         }
 
+        /* Mobile-only sidebar tools */
+        .mobile-only-nav { display: none; }
+
         /* Responsive Mobile Drawer */
         @media (max-width: 960px) {
             .app-sidebar {
@@ -774,13 +777,30 @@
             .mobile-menu-btn {
                 display: inline-flex;
             }
+            .mobile-only-nav {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
             .topbar {
-                padding: 10px 16px;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+            .topbar-search-wrap {
+                min-width: 0;
+                padding: 4px 8px 4px 10px;
+            }
+            .search-box {
+                min-width: 0;
+                font-size: 13px;
             }
             .main-container {
-                padding: 18px 16px 64px;
+                padding: 18px 14px 64px;
             }
-            .user-pill span, .hide-mobile {
+            .user-pill {
+                padding: 4px;
+            }
+            .user-pill .user-name, .hide-mobile {
                 display: none;
             }
             .file-card-row {
@@ -794,9 +814,26 @@
                 border-top: 1px solid var(--border-subtle);
             }
         }
+        @media (max-width: 520px) {
+            .content-search-pill span {
+                display: none;
+            }
+            .content-search-pill {
+                padding: 4px 6px;
+            }
+            .navbar-actions {
+                gap: 4px;
+            }
+        }
     </style>
 </head>
 <body>
+    {% set real_file_count = namespace(v=0) %}
+    {% for _f in files %}
+        {% if not _f.filename.startswith(".folder_marker") %}
+            {% set real_file_count.v = real_file_count.v + 1 %}
+        {% endif %}
+    {% endfor %}
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <div class="app-shell">
         <!-- LEFT SIDEBAR -->
@@ -820,7 +857,7 @@
                         <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
                         My Files
                     </span>
-                    <span class="tab-count">{{ files|length }}</span>
+                    <span class="tab-count">{{ real_file_count.v }}</span>
                 </button>
                 <button class="tab-btn" data-tab="starred" data-title="Starred">
                     <span class="tab-btn-left">
@@ -858,6 +895,30 @@
                         Activity
                     </span>
                 </button>
+
+                <div class="mobile-only-nav">
+                    <div class="sidebar-section-label" style="margin-top: 8px;">Tools</div>
+                    <button type="button" class="tab-btn" onclick="openModal('remoteUrlModal'); closeMobileSidebar();">
+                        <span class="tab-btn-left">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            Import URL
+                        </span>
+                    </button>
+                    <button type="button" class="tab-btn" onclick="openModal('settingsModal'); closeMobileSidebar();">
+                        <span class="tab-btn-left">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            API &amp; Keys
+                        </span>
+                    </button>
+                    {% if is_admin %}
+                    <a href="/admin" class="tab-btn" style="text-decoration: none;">
+                        <span class="tab-btn-left">
+                            <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            Admin Console
+                        </span>
+                    </a>
+                    {% endif %}
+                </div>
             </nav>
 
             <!-- Compact Storage Quota Widget -->
@@ -866,7 +927,7 @@
                     <span style="font-size: 12px; font-weight: 700; color: var(--text-primary);">Storage</span>
                     <span style="font-size: 11.5px; font-weight: 600; color: var(--text-secondary);">{{ (actual_used / 1048576)|round(2) }} / {{ quota_mb }} MB</span>
                 </div>
-                {% set total_b = [actual_used, 1]|max %}
+                {% set total_b = [original_uploaded, 1]|max %}
                 <div class="breakdown-bar" title="Storage usage by category">
                     <div class="breakdown-seg seg-img" style="width: {{ (breakdown.images / total_b * 100)|round(1) }}%"></div>
                     <div class="breakdown-seg seg-doc" style="width: {{ (breakdown.documents / total_b * 100)|round(1) }}%"></div>
@@ -931,7 +992,7 @@
 
                     <div class="user-pill" title="Signed in as {{ username }}">
                         <span class="user-avatar">{{ username[:1] }}</span>
-                        <span>{{ username }}</span>
+                        <span class="user-name">{{ username }}</span>
                     </div>
 
                     <button type="button" class="btn btn-icon btn-icon-danger" title="Sign Out" aria-label="Sign Out" onclick="openLogoutModal()">
@@ -966,13 +1027,13 @@
                             Dedup Saved <strong>{{ (saved_space / 1048576)|round(2) }} MB</strong>
                         </span>
                         <span class="kpi-pill">
-                            Files <strong>{{ files|length }}</strong>
+                            Files <strong>{{ real_file_count.v }}</strong>
                         </span>
                     </div>
                 </div>
 
                 <!-- Collapsible Upload Panel (open by default only when empty) -->
-                <div class="upload-panel {% if files|length > 0 %}collapsed{% endif %}" id="uploadPanel">
+                <div class="upload-panel {% if real_file_count.v > 0 %}collapsed{% endif %}" id="uploadPanel">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                         <span style="font-size: 13.5px; font-weight: 700; color: var(--text-primary);">Upload Files</span>
                         <button type="button" class="btn btn-icon" id="closeUploadPanelBtn" title="Hide upload panel" aria-label="Hide upload panel">
@@ -1091,13 +1152,13 @@
                             <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
                             <span>{{ folder_path.rstrip("/") if folder_path != "/" else "Root" }} ({{ folder_files|length }})</span>
 
-                            <a href="/download_folder_zip?folder={{ folder_path }}" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 11px;" title="Download folder as ZIP">
+                            <a href="/download_folder_zip?folder={{ folder_path | urlencode }}" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 11px;" title="Download folder as ZIP">
                                 <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                                 ZIP
                             </a>
 
                             {% if folder_path != "/" %}
-                            <form action="/delete_folder" method="post" style="display: inline;" onsubmit="return confirm('Delete folder \'{{ folder_path.rstrip('/') }}\' and all files inside?');">
+                            <form action="/delete_folder" method="post" style="display: inline;" data-confirm="Delete folder '{{ folder_path.rstrip('/')|e }}' and all files inside?">
                                 <input type="hidden" name="folder_path" value="{{ folder_path }}">
                                 <button type="submit" class="btn btn-danger btn-sm" style="padding: 3px 8px; font-size: 11px;">Delete</button>
                             </form>
@@ -1231,14 +1292,15 @@
                     <p style="font-size: 13px; margin-top: 4px;">Click the star icon on any file to pin it here</p>
                 </div>
             {% else %}
+                <div class="standalone-list">
                 {% for file in starred_files %}
                 <div class="file-card-row">
                     <div class="file-info-group">
                         <button class="star-toggle-btn starred" data-file-id="{{ file.id }}">
                             <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         </button>
-                        <div style="flex: 1;">
-                            <div class="file-name-text">{{ file.filename }}</div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div class="file-name-text btn-preview-file" data-file-id="{{ file.id }}">{{ file.filename }}</div>
                             <div class="file-meta-text">
                                 <span>{{ (file.size / 1024)|round(2) }} KB</span>
                                 <span>Folder: {{ file.folder }}</span>
@@ -1251,6 +1313,7 @@
                     </div>
                 </div>
                 {% endfor %}
+                </div>
             {% endif %}
         </div>
 
@@ -1262,12 +1325,13 @@
                     <div style="font-weight: 700; font-size: 15px;">No files shared with you</div>
                 </div>
             {% else %}
+                <div class="standalone-list">
                 {% for file in shared_with_me_files %}
                 <div class="file-card-row">
                     <div class="file-info-group">
                         <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/></svg>
-                        <div>
-                            <div class="file-name-text">{{ file.filename }}</div>
+                        <div style="min-width: 0;">
+                            <div class="file-name-text btn-preview-file" data-file-id="{{ file.id }}">{{ file.filename }}</div>
                             <div class="file-meta-text">
                                 <span>{{ (file.size / 1024)|round(2) }} KB</span>
                                 <span>Shared by: <strong>{{ file.username }}</strong></span>
@@ -1280,6 +1344,7 @@
                     </div>
                 </div>
                 {% endfor %}
+                </div>
             {% endif %}
         </div>
 
@@ -1291,12 +1356,13 @@
                     <div style="font-weight: 700; font-size: 15px;">No files shared yet</div>
                 </div>
             {% else %}
+                <div class="standalone-list">
                 {% for item in shared_by_me %}
                 <div class="file-card-row">
                     <div class="file-info-group">
                         <svg class="icon icon-sm" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/></svg>
-                        <div>
-                            <div class="file-name-text">{{ item.file.filename }}</div>
+                        <div style="min-width: 0;">
+                            <div class="file-name-text btn-preview-file" data-file-id="{{ item.file.id }}">{{ item.file.filename }}</div>
                             <div class="file-meta-text">
                                 <span>{{ (item.file.size / 1024)|round(2) }} KB</span>
                                 <span>Shared with: 
@@ -1313,6 +1379,7 @@
                     </div>
                 </div>
                 {% endfor %}
+                </div>
             {% endif %}
         </div>
 
@@ -1321,7 +1388,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                 <span style="font-size: 13px; color: var(--text-secondary);">Trashed files do not consume active quota.</span>
                 {% if trashed_files|length > 0 %}
-                <form action="/empty_trash" method="post" onsubmit="return confirm('Empty Trash? All files will be permanently purged.');">
+                <form action="/empty_trash" method="post" data-confirm="Empty Trash? All files will be permanently purged.">
                     <button type="submit" class="btn btn-danger btn-sm">
                         <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                         Empty Trash ({{ trashed_files|length }})
@@ -1336,11 +1403,12 @@
                     <div style="font-weight: 700; font-size: 15px;">Trash is empty</div>
                 </div>
             {% else %}
+                <div class="standalone-list">
                 {% for file in trashed_files %}
                 <div class="file-card-row" style="opacity: 0.85;">
                     <div class="file-info-group">
                         <svg class="icon icon-sm" style="color: var(--danger);" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/></svg>
-                        <div>
+                        <div style="min-width: 0;">
                             <div class="file-name-text">{{ file.filename }}</div>
                             <div class="file-meta-text">
                                 <span>{{ (file.size / 1024)|round(2) }} KB</span>
@@ -1355,13 +1423,14 @@
                                 Restore
                             </button>
                         </form>
-                        <form action="/delete" method="post" style="display: inline;" onsubmit="return confirm('Permanently purge {{ file.filename }}?');">
+                        <form action="/delete" method="post" style="display: inline;" data-confirm="Permanently purge {{ file.filename|e }}?">
                             <input type="hidden" name="file_id" value="{{ file.id }}">
                             <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                         </form>
                     </div>
                 </div>
                 {% endfor %}
+                </div>
             {% endif %}
         </div>
 
@@ -1751,6 +1820,21 @@
             });
         }
         if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 960) closeMobileSidebar();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+                closeMobileSidebar();
+            }
+        });
+        document.addEventListener('submit', (e) => {
+            const msg = e.target && e.target.dataset ? e.target.dataset.confirm : null;
+            if (msg && !confirm(msg)) {
+                e.preventDefault();
+            }
+        });
 
         if (toggleUploadPanelBtn && uploadPanel) {
             toggleUploadPanelBtn.addEventListener('click', () => {
@@ -2343,7 +2427,7 @@
             } else {
                 markdownPreviewContainer.style.display = 'block';
                 editorSplitGrid.style.gridTemplateColumns = '1fr 1fr';
-                const raw = editorTextarea.value;
+                const raw = escapeHtml(editorTextarea.value);
                 markdownPreviewContainer.innerHTML = raw
                     .replace(/^### (.*$)/gim, '<h3>$1</h3>')
                     .replace(/^## (.*$)/gim, '<h2>$1</h2>')
@@ -2483,14 +2567,15 @@
                     const container = document.getElementById('previewContainer');
                     container.innerHTML = '';
 
+                    const inlineUrl = `${data.download_url}?inline=1`;
                     if (data.type === 'image') {
-                        container.innerHTML = `<img src="${data.download_url}" alt="${escapeHtml(data.filename)}" style="max-width: 100%; max-height: 480px; border-radius: var(--radius-sm);">`;
+                        container.innerHTML = `<img src="${inlineUrl}" alt="${escapeHtml(data.filename)}" style="max-width: 100%; max-height: 480px; border-radius: var(--radius-sm);">`;
                     } else if (data.type === 'pdf') {
-                        container.innerHTML = `<iframe src="${data.download_url}#toolbar=1" style="width: 100%; height: 480px; border: none; border-radius: var(--radius-sm);"></iframe>`;
+                        container.innerHTML = `<iframe src="${inlineUrl}#toolbar=1" style="width: 100%; height: 480px; border: none; border-radius: var(--radius-sm);"></iframe>`;
                     } else if (data.type === 'video') {
-                        container.innerHTML = `<video controls style="max-width: 100%; max-height: 440px; border-radius: var(--radius-sm);"><source src="${data.download_url}"></video>`;
+                        container.innerHTML = `<video controls style="max-width: 100%; max-height: 440px; border-radius: var(--radius-sm);"><source src="${inlineUrl}"></video>`;
                     } else if (data.type === 'audio') {
-                        container.innerHTML = `<audio controls style="width: 100%; margin: 20px 0;"><source src="${data.download_url}"></audio>`;
+                        container.innerHTML = `<audio controls style="width: 100%; margin: 20px 0;"><source src="${inlineUrl}"></audio>`;
                     } else {
                         container.innerHTML = `<div style="padding: 30px; color: var(--text-muted);"><svg class="icon icon-xl" style="color: var(--accent-primary);" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/></svg><br><br><strong>${escapeHtml(data.filename)}</strong><br>Click download to view file.</div>`;
                     }
