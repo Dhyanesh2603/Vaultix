@@ -1083,6 +1083,23 @@ async def save_edited_image(file_id: int, request: Request):
         new_hash = hashlib.sha256(img_bytes).hexdigest()
         new_filepath = os.path.join(UPLOAD_FOLDER, new_hash)
 
+        other_original = db.query(UserFile).filter(
+            UserFile.filehash == new_hash,
+            UserFile.username == username,
+            UserFile.is_reference == 0,
+            UserFile.is_trashed == 0,
+            UserFile.id != file.id
+        ).first()
+        new_is_ref = 1 if other_original else 0
+
+        old_charged = 0 if (file.is_reference == 1 or file.is_trashed == 1) else (file.size or 0)
+        new_charged = 0 if new_is_ref == 1 else new_size
+        delta = new_charged - old_charged
+        if delta > 0:
+            user_quota = get_user_quota_bytes(db, username)
+            if get_actual_storage(username) + delta > user_quota:
+                return JSONResponse({"error": "Storage quota exceeded"}, status_code=400)
+
         if not os.path.exists(new_filepath):
             with open(new_filepath, "wb") as f:
                 f.write(img_bytes)
@@ -1091,6 +1108,7 @@ async def save_edited_image(file_id: int, request: Request):
         file.filepath = new_filepath
         file.filehash = new_hash
         file.size = new_size
+        file.is_reference = new_is_ref
         file.upload_date = datetime.now(timezone.utc)
 
         db.add(FileVersion(
@@ -1485,6 +1503,23 @@ async def save_file_content(file_id: int, request: Request):
         new_hash = sha.hexdigest()
         new_filepath = os.path.join(UPLOAD_FOLDER, new_hash)
 
+        other_original = db.query(UserFile).filter(
+            UserFile.filehash == new_hash,
+            UserFile.username == username,
+            UserFile.is_reference == 0,
+            UserFile.is_trashed == 0,
+            UserFile.id != file.id
+        ).first()
+        new_is_ref = 1 if other_original else 0
+
+        old_charged = 0 if (file.is_reference == 1 or file.is_trashed == 1) else (file.size or 0)
+        new_charged = 0 if new_is_ref == 1 else new_size
+        delta = new_charged - old_charged
+        if delta > 0:
+            user_quota = get_user_quota_bytes(db, username)
+            if get_actual_storage(username) + delta > user_quota:
+                return JSONResponse({"error": "Storage quota exceeded"}, status_code=400)
+
         if not os.path.exists(new_filepath):
             with open(new_filepath, "wb") as f:
                 f.write(content_bytes)
@@ -1493,6 +1528,7 @@ async def save_file_content(file_id: int, request: Request):
         file.filepath = new_filepath
         file.filehash = new_hash
         file.size = new_size
+        file.is_reference = new_is_ref
         file.upload_date = datetime.now(timezone.utc)
 
         db.add(FileVersion(
