@@ -1434,7 +1434,7 @@
         const sunIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg>`;
         const moonIcon = `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
 
-        const savedTheme = localStorage.getItem('theme') || 'light';
+        const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         html.setAttribute('data-theme', savedTheme);
         themeToggle.innerHTML = savedTheme === 'dark' ? sunIcon : moonIcon;
 
@@ -1631,6 +1631,29 @@
                 const matchesFilter = currentFilter === 'all' || type === currentFilter;
 
                 row.style.display = (matchesQuery && matchesFilter) ? '' : 'none';
+            });
+
+            const sortVal = sortSelect.value;
+            document.querySelectorAll('#my-files .folder-group').forEach(group => {
+                const rows = Array.from(group.querySelectorAll(':scope > .file-card-row'));
+                rows.sort((a, b) => {
+                    const nameA = (a.dataset.filename || '').toLowerCase();
+                    const nameB = (b.dataset.filename || '').toLowerCase();
+                    const dateA = a.dataset.date || '';
+                    const dateB = b.dataset.date || '';
+                    const sizeA = parseFloat(a.dataset.size || '0');
+                    const sizeB = parseFloat(b.dataset.size || '0');
+                    switch (sortVal) {
+                        case 'name-asc': return nameA.localeCompare(nameB);
+                        case 'name-desc': return nameB.localeCompare(nameA);
+                        case 'date-desc': return dateB.localeCompare(dateA);
+                        case 'date-asc': return dateA.localeCompare(dateB);
+                        case 'size-desc': return sizeB - sizeA;
+                        case 'size-asc': return sizeA - sizeB;
+                        default: return 0;
+                    }
+                });
+                rows.forEach(row => group.appendChild(row));
             });
         }
 
