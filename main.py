@@ -632,19 +632,19 @@ async def admin_delete_user(request: Request, target_username: str = Form(...)):
         target_user = db.query(User).filter(User.username == target_username).first()
         if target_user:
             user_files = db.query(UserFile).filter(UserFile.username == target_username).all()
+            disk_cleanup_targets = []
             for f in user_files:
-                target_hash = f.filehash
-                target_path = f.filepath
+                disk_cleanup_targets.append((f.filehash, f.filepath))
                 db.query(SharedFile).filter(SharedFile.file_id == f.id).delete()
                 db.query(FileVersion).filter(FileVersion.file_id == f.id).delete()
                 db.query(FileComment).filter(FileComment.file_id == f.id).delete()
                 db.delete(f)
-                db.flush()
-                cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
 
             db.query(ActivityLog).filter(ActivityLog.username == target_username).delete()
             db.delete(target_user)
             db.commit()
+            for target_hash, target_path in disk_cleanup_targets:
+                cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
             log_activity(db, username, "admin", f"Deleted user account {target_username}")
     finally:
         db.close()
@@ -1783,18 +1783,18 @@ async def empty_trash(request: Request):
     try:
         trashed = db.query(UserFile).filter(UserFile.username == username, UserFile.is_trashed == 1).all()
         count = len(trashed)
+        disk_cleanup_targets = []
 
         for file in trashed:
-            target_hash = file.filehash
-            target_path = file.filepath
+            disk_cleanup_targets.append((file.filehash, file.filepath))
             db.query(SharedFile).filter(SharedFile.file_id == file.id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file.id).delete()
             db.query(FileComment).filter(FileComment.file_id == file.id).delete()
             db.delete(file)
-            db.flush()
-            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
 
         db.commit()
+        for target_hash, target_path in disk_cleanup_targets:
+            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
         log_activity(db, username, "empty_trash", f"Emptied Trash ({count} files permanently deleted)")
     finally:
         db.close()
@@ -1816,21 +1816,20 @@ async def delete(request: Request, file_id: int = Form(...)):
 
         target_hash = file.filehash
         target_path = file.filepath
+        deleted_filename = file.filename
 
         db.query(SharedFile).filter(SharedFile.file_id == file_id).delete()
         db.query(FileVersion).filter(FileVersion.file_id == file_id).delete()
         db.query(FileComment).filter(FileComment.file_id == file_id).delete()
         db.delete(file)
-        db.flush()
-
-        cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
         db.commit()
 
-        log_activity(db, username, "delete", f"Permanently deleted {file.filename}")
+        cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
+        log_activity(db, username, "delete", f"Permanently deleted {deleted_filename}")
     finally:
         db.close()
 
-    return RedirectResponse("/dashboard#my-files", status_code=303)
+    return RedirectResponse("/dashboard#trash", status_code=303)
 
 
 @app.post("/bulk_delete")
@@ -1848,24 +1847,23 @@ async def bulk_delete(request: Request):
     db = SessionLocal()
     try:
         deleted_count = 0
+        disk_cleanup_targets = []
         for file_id in file_ids:
             file = db.query(UserFile).filter(UserFile.id == file_id, UserFile.username == username).first()
             if not file:
                 continue
 
-            target_hash = file.filehash
-            target_path = file.filepath
+            disk_cleanup_targets.append((file.filehash, file.filepath))
 
             db.query(SharedFile).filter(SharedFile.file_id == file_id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file_id).delete()
             db.query(FileComment).filter(FileComment.file_id == file_id).delete()
             db.delete(file)
-            db.flush()
-
-            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
             deleted_count += 1
 
         db.commit()
+        for target_hash, target_path in disk_cleanup_targets:
+            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
         log_activity(db, username, "bulk_delete", f"Bulk deleted {deleted_count} files")
         return JSONResponse({"success": True, "deleted_count": deleted_count})
     except Exception as e:
@@ -1939,19 +1937,18 @@ async def delete_folder(request: Request, folder_path: str = Form(...)):
             UserFile.folder == folder_path
         ).all()
 
+        disk_cleanup_targets = []
         for file in folder_files:
-            target_hash = file.filehash
-            target_path = file.filepath
+            disk_cleanup_targets.append((file.filehash, file.filepath))
 
             db.query(SharedFile).filter(SharedFile.file_id == file.id).delete()
             db.query(FileVersion).filter(FileVersion.file_id == file.id).delete()
             db.query(FileComment).filter(FileComment.file_id == file.id).delete()
             db.delete(file)
-            db.flush()
-
-            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
 
         db.commit()
+        for target_hash, target_path in disk_cleanup_targets:
+            cleanup_disk_file_if_unreferenced(db, target_hash, target_path)
         log_activity(db, username, "folder_delete", f"Deleted folder {folder_path} and its contents")
     finally:
         db.close()
